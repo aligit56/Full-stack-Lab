@@ -1,0 +1,63 @@
+const { Module, MiddlewareConsumer, NestModule } = require("@nestjs/common");
+const Store = require("../Store");
+const { createStoreModule } = require("../modules/storeModule");
+const {
+  ProductController,
+  CartController,
+  OrderController,
+  AuthController
+} = require("./controllers");
+const RequestPipelineMiddleware = require("./middleware");
+const { AuthGuard } = require("./pipeline");
+
+class StoreApplicationModule {
+  configure(consumer) {
+    consumer.apply(RequestPipelineMiddleware).forRoutes("*");
+  }
+}
+
+const STORE_KEY = "STORE";
+
+StoreApplicationModule.providers = [
+  { provide: STORE_KEY, useFactory: ({ store } = {}) => store || new Store(), inject: [] },
+  {
+    provide: "CONTROLLERS",
+    useFactory: (store) => createStoreModule({ store }),
+    inject: [STORE_KEY]
+  },
+  {
+    provide: "PRODUCT_CONTROLLER",
+    useFactory: (controllers) => controllers.products,
+    inject: ["CONTROLLERS"]
+  },
+  {
+    provide: "CART_CONTROLLER",
+    useFactory: (controllers) => controllers.cart,
+    inject: ["CONTROLLERS"]
+  },
+  {
+    provide: "ORDER_CONTROLLER",
+    useFactory: (controllers) => controllers.orders,
+    inject: ["CONTROLLERS"]
+  },
+  {
+    provide: "AUTH_CONTROLLER",
+    useFactory: (controllers) => controllers.auth,
+    inject: ["CONTROLLERS"]
+  },
+  {
+    provide: "AUTH_GUARD",
+    useFactory: (controllers) => {
+      const { AuthGuard } = require("./pipeline");
+      return new AuthGuard(controllers.auth);
+    },
+    inject: ["CONTROLLERS"]
+  }
+];
+
+Module({
+  controllers: [ProductController, CartController, OrderController, AuthController],
+  providers: StoreApplicationModule.providers
+})(StoreApplicationModule);
+
+module.exports = { StoreApplicationModule };

@@ -1,16 +1,21 @@
-# Morrow Supply REST API
+# Morrow Supply NestJS REST API
 
-The storefront and API use only native Node.js modules. Product, cart, and order
-data is stored in `data/store.json` and survives server restarts. The first
-server run creates the file with the four products from the storefront.
+The storefront and API run on NestJS. Product, cart, order, and account data is
+stored in `data/store.json` and survives server restarts. The first server run
+creates the file with the catalog products from the storefront.
 
 ## Backend structure
 
-`src/app.js` handles HTTP routing and responses. Controllers validate requests
-and coordinate with product, cart, and order services in `src/controllers` and
-`src/services`. `src/modules/storeModule.js` wires those components to the
-existing file-backed `src/Store.js` data layer. The API and storefront routes
-remain unchanged.
+The `src/nest` directory contains the Nest request pipeline:
+
+- Middleware records request timing.
+- Pipes validate positive IDs and the `x-cart-id` header.
+- Controllers route products, carts, orders, and authentication requests.
+- Existing controllers and services remain the application/service layer.
+- A global interceptor wraps successful responses in `{ "data": ... }`.
+- A global exception filter returns `{ "error": { "message": "..." } }`.
+- `src/modules/storeModule.js` wires the components to the file-backed
+  `src/Store.js` data layer.
 
 ## Run
 
