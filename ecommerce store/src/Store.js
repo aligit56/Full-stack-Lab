@@ -91,6 +91,94 @@ const seedProducts = [
     tag: "LIMITED RUN",
     rating: 4.7,
     reviewCount: 6
+  },
+  {
+    id: 9,
+    name: "River Glass Carafe",
+    price: 38,
+    category: "Tableware",
+    description: "Hand-blown glass · Water-clear",
+    image: "https://images.unsplash.com/photo-1544148103-0773bf10d330?auto=format&fit=crop&w=900&q=85",
+    tag: "NEW",
+    rating: 4.8,
+    reviewCount: 24
+  },
+  {
+    id: 10,
+    name: "Paper Lantern",
+    price: 68,
+    category: "Lighting",
+    description: "Washed linen · Soft ambient glow",
+    image: "https://images.unsplash.com/photo-1532592069160-4f6e0d3f9e89?auto=format&fit=crop&w=900&q=85",
+    tag: "BESTSELLER",
+    rating: 4.9,
+    reviewCount: 36
+  },
+  {
+    id: 11,
+    name: "Woven Window Cloth",
+    price: 36,
+    category: "Textiles",
+    description: "Undyed cotton · Gently textured",
+    image: "https://images.unsplash.com/photo-1583845112203-454c4c77b57a?auto=format&fit=crop&w=900&q=85",
+    tag: "MAKER PICK",
+    rating: 4.6,
+    reviewCount: 11
+  },
+  {
+    id: 12,
+    name: "Sculpted Oak Bowl",
+    price: 58,
+    category: "Decor",
+    description: "Solid oak · Food-safe finish",
+    image: "https://images.unsplash.com/photo-1610701596007-11502861dcfa?auto=format&fit=crop&w=900&q=85",
+    tag: "LIMITED RUN",
+    rating: 4.7,
+    reviewCount: 14
+  },
+  {
+    id: 13,
+    name: "Everyday Pouring Jug",
+    price: 44,
+    category: "Tableware",
+    description: "Glazed ceramic · Comfortable grip",
+    image: "https://images.unsplash.com/photo-1577937927133-66ef06acdf18?auto=format&fit=crop&w=900&q=85",
+    tag: "NEW",
+    rating: 4.8,
+    reviewCount: 18
+  },
+  {
+    id: 14,
+    name: "Moon Reading Lamp",
+    price: 112,
+    category: "Lighting",
+    description: "Opal glass · Adjustable warm light",
+    image: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=900&q=85",
+    tag: "MAKER PICK",
+    rating: 4.9,
+    reviewCount: 27
+  },
+  {
+    id: 15,
+    name: "Wool Hearth Blanket",
+    price: 118,
+    category: "Textiles",
+    description: "Soft wool blend · Forest check",
+    image: "https://images.unsplash.com/photo-1580301762395-21ce84d00bc6?auto=format&fit=crop&w=900&q=85",
+    tag: "LIMITED RUN",
+    rating: 4.9,
+    reviewCount: 22
+  },
+  {
+    id: 16,
+    name: "Pebble Catchall",
+    price: 26,
+    category: "Decor",
+    description: "Cast stone · For small essentials",
+    image: "https://images.unsplash.com/photo-1618220179428-22790b461013?auto=format&fit=crop&w=900&q=85",
+    tag: "NEW",
+    rating: 4.7,
+    reviewCount: 9
   }
 ];
 
@@ -116,16 +204,16 @@ class Store {
         carts: {},
         orders: [],
         users: [],
-        nextProductId: 9,
+        nextProductId: 17,
         nextOrderId: 1,
         nextUserId: 1,
-        catalogSeedVersion: 1
+        catalogSeedVersion: 2
       };
       fs.writeFileSync(filePath, JSON.stringify(this.state, null, 2));
     }
 
     this.assertState();
-    if (!Number.isSafeInteger(this.state.catalogSeedVersion)) {
+    if (!Number.isSafeInteger(this.state.catalogSeedVersion) || this.state.catalogSeedVersion < 2) {
       const productIds = new Set(this.state.products.map((product) => product && product.id));
       for (const product of seedProducts) {
         if (!productIds.has(product.id)) {
@@ -137,7 +225,7 @@ class Store {
         Math.max(nextId, product && Number.isSafeInteger(product.id) ? product.id + 1 : nextId)
       ), 1);
       this.state.nextProductId = Math.max(this.state.nextProductId, nextProductId);
-      this.state.catalogSeedVersion = 1;
+      this.state.catalogSeedVersion = 2;
     }
   }
 

@@ -26,6 +26,9 @@
                     <a href="#reviews">Reviews</a>
                 </div>
                 <div class="nav-actions">
+                    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" title="Toggle theme">
+                        <span class="theme-icon" aria-hidden="true">◐</span>
+                    </button>
                     <a class="account-link" id="account-link" href="#account">Sign in</a>
                     <a class="bag-link" href="#bag"><span aria-hidden="true">◇</span> Bag <span id="bag-count">0</span></a>
                 </div>
@@ -75,6 +78,21 @@
                     <a data-category="Lighting" href="#shop">Lighting</a>
                     <a data-category="Textiles" href="#shop">Textiles</a>
                     <a data-category="Decor" href="#shop">Decor</a>
+                </div>
+                <div class="shop-toolbar">
+                    <label class="product-search" for="product-search">
+                        <span aria-hidden="true">⌕</span>
+                        <input id="product-search" type="search" placeholder="Search the collection" autocomplete="off">
+                    </label>
+                    <label class="product-sort" for="product-sort">
+                        <span>Sort</span>
+                        <select id="product-sort">
+                            <option value="featured">Featured</option>
+                            <option value="price-low">Price: low to high</option>
+                            <option value="price-high">Price: high to low</option>
+                            <option value="rating">Highest rated</option>
+                        </select>
+                    </label>
                 </div>
 
                 <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4 product-grid" id="product-grid" aria-live="polite">
@@ -153,7 +171,10 @@
                             <label class="form-label" for="login-email">Email address</label>
                             <input class="form-control" id="login-email" name="email" type="email" autocomplete="email" required>
                             <label class="form-label mt-3" for="login-password">Password</label>
-                            <input class="form-control" id="login-password" name="password" type="password" autocomplete="current-password" required>
+                            <div class="password-field">
+                                <input class="form-control" id="login-password" name="password" type="password" autocomplete="current-password" required>
+                                <button class="password-toggle" type="button" data-password-target="login-password" aria-label="Show password">Show</button>
+                            </div>
                             <button class="btn btn-dark account-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
                         </form>
                     </div>
@@ -165,7 +186,12 @@
                             <label class="form-label mt-3" for="signup-email">Email address</label>
                             <input class="form-control" id="signup-email" name="email" type="email" autocomplete="email" required>
                             <label class="form-label mt-3" for="signup-password">Create a password</label>
-                            <input class="form-control" id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+                            <div class="password-field">
+                                <input class="form-control" id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+                                <button class="password-toggle" type="button" data-password-target="signup-password" aria-label="Show password">Show</button>
+                            </div>
+                            <div class="password-strength" aria-live="polite"><span></span><span></span><span></span><span></span></div>
+                            <small class="password-hint">Use at least 8 characters</small>
                             <button class="btn btn-dark account-button" type="submit">Create account <span aria-hidden="true">→</span></button>
                         </form>
                     </div>
@@ -190,6 +216,11 @@
         <div class="container-xl footer-main"><div class="footer-brand"><a class="brand-mark" href="#top">morrow<span>.</span></a><p>Useful things. Thoughtfully found.<br>Made for the everyday.</p></div><div class="footer-links"><div><strong>Explore</strong><a href="#shop">Shop all</a><a href="#story">Our story</a><a href="#reviews">Reviews</a></div><div><strong>Help</strong><a href="#bag">Your bag</a><a href="#checkout">Checkout</a><a href="#account">Your account</a></div><div><strong>Say hello</strong><a href="mailto:hello@morrowsupply.example">Email us</a><span>Monday–Friday, 9–5</span></div></div></div>
         <div class="container-xl footer-bottom"><span>© 2026 Morrow Supply</span><span>Made with care, for everyday living.</span><a href="#top">Back to top ↑</a></div>
     </footer>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <dialog class="quick-view" id="quick-view">
+        <button class="quick-view-close" id="quick-view-close" type="button" aria-label="Close quick view">×</button>
+        <div id="quick-view-content"></div>
+    </dialog>
     <script src="store.js" defer></script>
 </body>
 </html>

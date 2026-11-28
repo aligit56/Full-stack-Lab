@@ -11,6 +11,31 @@ const productGrid = document.querySelector("#product-grid");
 const cartLines = document.querySelector("#cart-lines");
 const checkoutStatus = document.querySelector("#checkout-status");
 const accountStatus = document.querySelector("#account-status");
+let activeCategory = "";
+let allLoadedProducts = [];
+let toastTimer;
+
+function showToast(message) {
+  const toast = document.querySelector("#toast");
+  toast.textContent = message;
+  toast.classList.add("visible");
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => toast.classList.remove("visible"), 2600);
+}
+
+function applyTheme(theme) {
+  const dark = theme === "dark";
+  document.body.classList.toggle("dark-theme", dark);
+  const toggle = document.querySelector("#theme-toggle");
+  toggle.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+  toggle.querySelector(".theme-icon").textContent = dark ? "☀" : "◐";
+  localStorage.setItem("morrow-theme", theme);
+}
+
+applyTheme(localStorage.getItem("morrow-theme") || "light");
+document.querySelector("#theme-toggle").addEventListener("click", () => {
+  applyTheme(document.body.classList.contains("dark-theme") ? "light" : "dark");
+});
 
 async function api(path, options = {}) {
   const headers = {
@@ -116,6 +141,28 @@ bindAccountForm(
   "You are signed in."
 );
 
+document.querySelectorAll("[data-password-target]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const input = document.querySelector(`#${button.dataset.passwordTarget}`);
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    button.textContent = show ? "Hide" : "Show";
+    button.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  });
+});
+
+const signupPassword = document.querySelector("#signup-password");
+const passwordStrength = document.querySelector(".password-strength");
+signupPassword.addEventListener("input", () => {
+  const value = signupPassword.value;
+  let level = 0;
+  if (value.length >= 8) level++;
+  if (/[A-Z]/.test(value) && /[a-z]/.test(value)) level++;
+  if (/\d/.test(value)) level++;
+  if (/[^A-Za-z0-9]/.test(value)) level++;
+  passwordStrength.dataset.level = String(level);
+});
+
 document.querySelector("#signout-button").addEventListener("click", async () => {
   const button = document.querySelector("#signout-button");
   button.disabled = true;
@@ -134,6 +181,44 @@ function showProductError(error) {
   productGrid.replaceChildren(element("p", "api-status api-status-error", `Could not load products: ${error.message}`));
 }
 
+async function openQuickView(product) {
+  const dialog = document.querySelector("#quick-view");
+  const content = document.querySelector("#quick-view-content");
+  content.replaceChildren();
+
+  const layout = element("div", "quick-view-layout");
+  const image = document.createElement("img");
+  image.src = product.image;
+  image.alt = product.name;
+  const copy = element("div", "quick-view-copy");
+  copy.append(element("p", "eyebrow", product.category));
+  copy.append(element("h2", "", product.name));
+  copy.append(element("p", "", product.description));
+  copy.append(element("div", "quick-view-price", money(product.price)));
+  const button = element("button", "btn btn-dark account-button", "Add to bag");
+  button.type = "button";
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      await api("/api/cart", {
+        method: "POST",
+        body: JSON.stringify({ productId: product.id, quantity: 1 })
+      });
+      await refreshCart();
+      showToast(`${product.name} added to your bag`);
+      dialog.close();
+    } catch (error) {
+      showToast(error.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
+  copy.append(button);
+  layout.append(image, copy);
+  content.append(layout);
+  dialog.showModal();
+}
+
 function renderProduct(product) {
   const article = element("article", "col");
   article.id = `product-${product.id}`;
@@ -141,6 +226,10 @@ function renderProduct(product) {
   const link = element("a", "product-image-link");
   link.href = `#product-details-${product.id}`;
   link.setAttribute("aria-label", `View ${product.name}`);
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    openQuickView(product);
+  });
 
   if (product.tag) {
     const tag = element("span", "product-tag", product.tag);
@@ -184,6 +273,7 @@ function renderProduct(product) {
       });
       button.textContent = "Added ✓";
       await refreshCart();
+      showToast(`${product.name} added to your bag`);
     } catch (error) {
       button.textContent = error.message;
     } finally {
@@ -204,7 +294,21 @@ async function loadProducts(category = "") {
   productGrid.replaceChildren(element("p", "api-status", "Loading the collection…"));
   try {
     const query = category ? `?category=${encodeURIComponent(category)}` : "";
-    const products = await api(`/api/products${query}`);
+    let products = await api(`/api/products${query}`);
+    allLoadedProducts = products;
+    const search = document.querySelector("#product-search").value.trim().toLowerCase();
+    if (search) {
+      products = products.filter((product) =>
+        `${product.name} ${product.description} ${product.category}`.toLowerCase().includes(search)
+      );
+    }
+    const sort = document.querySelector("#product-sort").value;
+    products = [...products].sort((first, second) => {
+      if (sort === "price-low") return first.price - second.price;
+      if (sort === "price-high") return second.price - first.price;
+      if (sort === "rating") return (second.rating || 0) - (first.rating || 0);
+      return first.id - second.id;
+    });
     productGrid.replaceChildren(
       ...(products.length
         ? products.map(renderProduct)
@@ -291,11 +395,38 @@ async function refreshCart() {
 document.querySelectorAll(".category-nav a[data-category]").forEach((link) => {
   link.addEventListener("click", (event) => {
     event.preventDefault();
+    activeCategory = link.dataset.category;
     document.querySelectorAll(".category-nav a").forEach((item) => {
       item.classList.toggle("category-active", item === link);
     });
-    loadProducts(link.dataset.category);
+    loadProducts(activeCategory);
   });
+});
+
+let searchTimer;
+document.querySelector("#product-search").addEventListener("input", () => {
+  window.clearTimeout(searchTimer);
+  searchTimer = window.setTimeout(() => loadProducts(activeCategory), 180);
+});
+document.querySelector("#product-sort").addEventListener("change", () => {
+  loadProducts(activeCategory);
+});
+document.querySelector("#quick-view-close").addEventListener("click", () => {
+  document.querySelector("#quick-view").close();
+});
+document.querySelector("#quick-view").addEventListener("click", (event) => {
+  if (event.target === event.currentTarget) event.currentTarget.close();
+});
+
+const newsletterButton = document.querySelector(".newsletter-form button");
+newsletterButton.addEventListener("click", () => {
+  const email = document.querySelector("#newsletter-email");
+  if (!email.checkValidity()) {
+    email.reportValidity();
+    return;
+  }
+  showToast("Welcome to the Morrow notes");
+  email.value = "";
 });
 
 document.querySelector("#place-order").addEventListener("click", async () => {

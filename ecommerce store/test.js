@@ -57,9 +57,9 @@ test("existing store files receive new seed products without replacing their dat
   }));
 
   const store = new Store(legacyPath);
-  assert.equal(store.listProducts().length, 8);
+  assert.equal(store.listProducts().length, 16);
   assert.equal(store.getProduct(5).name, "Arc Stone Side Plate");
-  assert.equal(store.state.nextProductId, 9);
+  assert.equal(store.state.nextProductId, 17);
   assert.deepEqual(store.state.carts, { existing: { items: [] } });
 });
 
@@ -82,7 +82,7 @@ async function request(endpoint, method = "GET", body, headers = {}) {
 test("products support filters and complete CRUD with validation", async () => {
   const all = await request("/api/products");
   assert.equal(all.status, 200);
-  assert.equal(all.body.data.length, 8);
+  assert.equal(all.body.data.length, 16);
   assert.equal((await request("/api/products?category=Lighting")).body.data[0].id, 2);
   assert.equal((await request("/api/products?search=stoneware")).body.data.length, 2);
 
@@ -95,7 +95,7 @@ test("products support filters and complete CRUD with validation", async () => {
     unexpected: "stripped"
   });
   assert.equal(created.status, 201);
-  assert.equal(created.body.data.id, 9);
+  assert.equal(created.body.data.id, 17);
   assert.equal("unexpected" in created.body.data, false);
   const id = created.body.data.id;
 

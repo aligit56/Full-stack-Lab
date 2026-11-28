@@ -14,6 +14,7 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 95px; }
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'DM Sans', sans-serif; line-height: 1.55; }
+body { transition: background-color .25s ease, color .25s ease; }
 a { color: inherit; text-decoration: none; }
 img { display: block; max-width: 100%; }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, label:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; }
@@ -209,6 +210,154 @@ h1, h2, h3, p { margin-top: 0; }
 .footer-bottom { display: flex; justify-content: space-between; gap: 15px; padding-top: 14px; padding-bottom: 16px; border-top: 1px solid #ffffff28; color: #abb7ae; font-size: .58rem; }
 .footer-bottom a { color: white; }
 
+.theme-toggle {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+}
+.theme-icon { font-size: 1.1rem; transform: rotate(-35deg); }
+.shop-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 20px 0 24px;
+}
+.product-search {
+    display: flex;
+    width: min(100%, 350px);
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+}
+.product-search input {
+    width: 100%;
+    border: 0;
+    padding: 9px 4px;
+    background: transparent;
+    color: var(--ink);
+    font-size: .75rem;
+    outline: none;
+}
+.product-sort { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .68rem; }
+.product-sort select {
+    border: 1px solid var(--line);
+    border-radius: 0;
+    padding: 8px 28px 8px 10px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: .68rem;
+}
+.password-field { position: relative; }
+.password-field .form-control { padding-right: 58px; }
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    border: 0;
+    background: transparent;
+    color: var(--green);
+    font-size: .62rem;
+    font-weight: 700;
+    transform: translateY(-50%);
+}
+.password-strength {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-top: 9px;
+}
+.password-strength span { height: 3px; background: var(--line); }
+.password-strength[data-level="1"] span:nth-child(-n+1),
+.password-strength[data-level="2"] span:nth-child(-n+2),
+.password-strength[data-level="3"] span:nth-child(-n+3),
+.password-strength[data-level="4"] span { background: var(--green); }
+.password-hint { display: block; margin-top: 6px; color: var(--muted); }
+.toast {
+    position: fixed;
+    z-index: 100;
+    right: 20px;
+    bottom: 20px;
+    max-width: 320px;
+    padding: 13px 16px;
+    background: var(--ink);
+    color: var(--surface);
+    box-shadow: 0 12px 38px #0003;
+    font-size: .72rem;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(12px);
+    transition: .25s ease;
+}
+.toast.visible { opacity: 1; transform: translateY(0); }
+.quick-view {
+    width: min(760px, calc(100% - 32px));
+    max-height: calc(100vh - 32px);
+    border: 0;
+    padding: 0;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 24px 70px #0005;
+}
+.quick-view::backdrop { background: #172019a8; backdrop-filter: blur(5px); }
+.quick-view-close {
+    position: absolute;
+    z-index: 2;
+    top: 12px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 1.2rem;
+}
+.quick-view-layout { display: grid; grid-template-columns: 1fr 1fr; }
+.quick-view-layout img { width: 100%; height: 480px; object-fit: cover; }
+.quick-view-copy { display: flex; flex-direction: column; justify-content: center; padding: 38px; }
+.quick-view-copy h2 { margin: 8px 0 12px; font: 700 2rem 'Manrope', sans-serif; }
+.quick-view-copy p { color: var(--muted); }
+.quick-view-price { margin: 12px 0 22px; font-size: 1.1rem; font-weight: 800; }
+
+body.dark-theme {
+    --ink: #edf2ed;
+    --muted: #abb8ae;
+    --paper: #171d19;
+    --surface: #202820;
+    --line: #384539;
+    --green: #86ad94;
+    --green-soft: #29382e;
+    --citrus: #d9e78a;
+    --coral: #ef9275;
+    --blue: #34464c;
+}
+body.dark-theme .store-header { background: #171d19ee; }
+body.dark-theme .hero-section,
+body.dark-theme .bag-section,
+body.dark-theme .account-section { background: #1d251f; }
+body.dark-theme .announcement-bar,
+body.dark-theme .value-strip,
+body.dark-theme .story-section,
+body.dark-theme .site-footer { background: #101511; }
+body.dark-theme .hero-stamp { background: var(--surface); }
+body.dark-theme .btn-dark { --bs-btn-bg: #86ad94; --bs-btn-border-color: #86ad94; --bs-btn-hover-bg: #a2c4ac; --bs-btn-hover-border-color: #a2c4ac; color: #132015; }
+body.dark-theme .form-control,
+body.dark-theme .form-select,
+body.dark-theme .cart-item-copy input,
+body.dark-theme .cart-quantity { background: #1a211c; color: var(--ink); }
+body.dark-theme .signup-form { background: #26342a; }
+body.dark-theme .newsletter-band { color: #172019; }
+body.dark-theme .newsletter-band .eyebrow { color: #485441; }
+
 @media (max-width: 991px) {
     .hero-inner { grid-template-columns: .85fr 1.15fr; gap: 42px; }
     .main-links { gap: 19px; }
@@ -260,6 +409,13 @@ h1, h2, h3, p { margin-top: 0; }
     .account-form { padding: 23px; }
     .newsletter-inner { align-items: flex-start; flex-direction: column; gap: 22px; }
     .newsletter-form { width: 100%; }
+    .shop-toolbar { align-items: stretch; flex-direction: column; }
+    .product-search { width: 100%; }
+    .product-sort { justify-content: space-between; }
+    .product-sort select { max-width: 180px; }
+    .quick-view-layout { grid-template-columns: 1fr; }
+    .quick-view-layout img { height: 260px; }
+    .quick-view-copy { padding: 24px; }
     .footer-main { flex-direction: column; gap: 28px; }
 }
 
