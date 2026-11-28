@@ -223,18 +223,25 @@ function createApp({ store } = {}) {
 
       if (resource === "orders" && segments.length === 2) {
         if (request.method === "GET") {
-          sendJson(response, 200, { data: controllers.orders.list() });
+          const user = controllers.auth.me(getAuthToken(request));
+          sendJson(response, 200, { data: controllers.orders.list(user?.id ?? null) });
           return;
         }
         if (request.method === "POST") {
-          const order = await controllers.orders.create(getCartId(request), await readJsonBody(request));
+          const user = controllers.auth.me(getAuthToken(request));
+          const order = await controllers.orders.create(
+            getCartId(request),
+            await readJsonBody(request),
+            user?.id ?? null
+          );
           sendJson(response, 201, { data: order });
           return;
         }
       }
 
       if (resource === "orders" && segments.length === 3 && request.method === "GET") {
-        const order = controllers.orders.get(parseId(segments[2]));
+        const user = controllers.auth.me(getAuthToken(request));
+        const order = controllers.orders.get(parseId(segments[2]), user?.id ?? null);
         sendJson(response, 200, { data: order });
         return;
       }

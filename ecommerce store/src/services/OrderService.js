@@ -5,18 +5,18 @@ class OrderService {
     this.store = store;
   }
 
-  list() {
-    return this.store.listOrders();
+  list(userId = null) {
+    return this.store.listOrders(userId);
   }
 
-  get(id) {
-    const order = this.store.getOrder(id);
+  get(id, userId = null) {
+    const order = this.store.getOrder(id, userId);
     if (!order) throw ApiError.notFound("Order not found");
     return order;
   }
 
-  create(cartId, customer) {
-    return this.store.createOrder(cartId, customer);
+  create(cartId, customer, userId = null) {
+    return this.store.createOrder(cartId, customer, userId);
   }
 }
 

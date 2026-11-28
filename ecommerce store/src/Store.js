@@ -109,7 +109,7 @@ const seedProducts = [
     price: 68,
     category: "Lighting",
     description: "Washed linen · Soft ambient glow",
-    image: "https://images.unsplash.com/photo-1532592069160-4f6e0d3f9e89?auto=format&fit=crop&w=900&q=85",
+    image: "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=900&q=85",
     tag: "BESTSELLER",
     rating: 4.9,
     reviewCount: 36
@@ -120,7 +120,7 @@ const seedProducts = [
     price: 36,
     category: "Textiles",
     description: "Undyed cotton · Gently textured",
-    image: "https://images.unsplash.com/photo-1583845112203-454c4c77b57a?auto=format&fit=crop&w=900&q=85",
+    image: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=85",
     tag: "MAKER PICK",
     rating: 4.6,
     reviewCount: 11
@@ -207,16 +207,22 @@ class Store {
         nextProductId: 17,
         nextOrderId: 1,
         nextUserId: 1,
-        catalogSeedVersion: 2
+        catalogSeedVersion: 3
       };
       fs.writeFileSync(filePath, JSON.stringify(this.state, null, 2));
     }
 
     this.assertState();
-    if (!Number.isSafeInteger(this.state.catalogSeedVersion) || this.state.catalogSeedVersion < 2) {
+    if (!Number.isSafeInteger(this.state.catalogSeedVersion) || this.state.catalogSeedVersion < 3) {
       const productIds = new Set(this.state.products.map((product) => product && product.id));
       for (const product of seedProducts) {
-        if (!productIds.has(product.id)) {
+        const existingIndex = this.state.products.findIndex((item) => item && item.id === product.id);
+        if (existingIndex >= 0) {
+          this.state.products[existingIndex] = {
+            ...this.state.products[existingIndex],
+            image: product.image
+          };
+        } else {
           this.state.products.push({ ...product });
           productIds.add(product.id);
         }
@@ -225,7 +231,21 @@ class Store {
         Math.max(nextId, product && Number.isSafeInteger(product.id) ? product.id + 1 : nextId)
       ), 1);
       this.state.nextProductId = Math.max(this.state.nextProductId, nextProductId);
-      this.state.catalogSeedVersion = 2;
+      for (const order of this.state.orders) {
+        if (!order.userId) {
+          const owner = this.state.users.find((user) => user.email === (order.ownerEmail || order.customer?.email));
+          if (owner) order.userId = owner.id;
+        }
+        if (!Array.isArray(order.statusHistory)) {
+          order.statusHistory = [{
+            status: order.status || "received",
+            label: "Order received",
+            createdAt: order.createdAt || new Date().toISOString()
+          }];
+        }
+      }
+      fs.writeFileSync(this.filePath, JSON.stringify(this.state, null, 2));
+      this.state.catalogSeedVersion = 3;
     }
   }
 
@@ -340,7 +360,7 @@ class Store {
     return this.expandCart(cart);
   }
 
-  async createOrder(cartId, customer) {
+  async createOrder(cartId, customer, userId = null) {
     const cart = this.state.carts[cartId];
     if (!cart || cart.items.length === 0) {
       throw ApiError.badRequest("Cannot create an order with an empty cart");
@@ -364,7 +384,12 @@ class Store {
       shipping: subtotal >= 75 ? 0 : 8,
       total: Number((subtotal + (subtotal >= 75 ? 0 : 8)).toFixed(2)),
       customer,
+      userId,
+      ownerEmail: customer.email,
       status: "received",
+      statusHistory: [
+        { status: "received", label: "Order received", createdAt: new Date().toISOString() }
+      ],
       createdAt: new Date().toISOString()
     };
     this.state.orders.push(order);
@@ -373,12 +398,16 @@ class Store {
     return JSON.parse(JSON.stringify(order));
   }
 
-  listOrders() {
-    return JSON.parse(JSON.stringify(this.state.orders));
+  listOrders(userId = null) {
+    const orders = userId === null
+      ? []
+      : this.state.orders.filter((order) => order.userId === userId);
+    return JSON.parse(JSON.stringify(orders));
   }
 
-  getOrder(id) {
+  getOrder(id, userId = null) {
     const order = this.state.orders.find((item) => item.id === id);
+    if (order && userId !== null && order.userId !== userId) return null;
     return order ? JSON.parse(JSON.stringify(order)) : null;
   }
 

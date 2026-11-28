@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Thoughtful everyday objects for slower mornings and better evenings.">
+    <meta name="theme-color" content="#f5f4ef">
     <title>Morrow Supply | Objects for everyday living</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -199,6 +200,13 @@
                         <div class="account-form">
                             <div class="form-section-title"><span>✓</span><h3 id="account-welcome">Welcome back</h3></div>
                             <p id="account-email"></p>
+                            <div class="order-history-heading">
+                                <h4>My orders</h4>
+                                <span id="order-count">0 orders</span>
+                            </div>
+                            <div id="order-history" class="order-history" aria-live="polite">
+                                <p class="order-empty">Your first order will appear here.</p>
+                            </div>
                             <button class="btn btn-dark account-button" id="signout-button" type="button">Sign out</button>
                         </div>
                     </div>

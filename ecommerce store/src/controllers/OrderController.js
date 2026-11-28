@@ -5,16 +5,16 @@ class OrderController {
     this.service = service;
   }
 
-  list() {
-    return this.service.list();
+  list(userId = null) {
+    return this.service.list(userId);
   }
 
-  get(id) {
-    return this.service.get(id);
+  get(id, userId = null) {
+    return this.service.get(id, userId);
   }
 
-  create(cartId, body) {
-    return this.service.create(cartId, validateCustomer(body));
+  create(cartId, body, userId = null) {
+    return this.service.create(cartId, validateCustomer(body), userId);
   }
 }
 

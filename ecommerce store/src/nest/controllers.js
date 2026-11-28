@@ -71,19 +71,24 @@ Param("productId", parseId)(CartController.prototype, "remove", 1);
 
 class OrderController {
   constructor(service) { this.service = service; }
-  list() { return this.service.list(); }
-  get(id) { return this.service.get(id); }
-  create(cartId, body) { return this.service.create(cartId, body); }
+  list(request) { return this.service.list(request.user?.id ?? null); }
+  get(id, request) { return this.service.get(id, request.user?.id ?? null); }
+  create(cartId, body, request) {
+    return this.service.create(cartId, body, request.user?.id ?? null);
+  }
 }
 Controller("/api/orders")(OrderController);
 Inject("ORDER_CONTROLLER")(OrderController, undefined, 0);
 Get()(OrderController.prototype, "list", Object.getOwnPropertyDescriptor(OrderController.prototype, "list"));
+Req()(OrderController.prototype, "list", 0);
 Get("/:id")(OrderController.prototype, "get", Object.getOwnPropertyDescriptor(OrderController.prototype, "get"));
 Param("id", parseId)(OrderController.prototype, "get", 0);
+Req()(OrderController.prototype, "get", 1);
 Post()(OrderController.prototype, "create", Object.getOwnPropertyDescriptor(OrderController.prototype, "create"));
 HttpCode(201)(OrderController.prototype, "create", Object.getOwnPropertyDescriptor(OrderController.prototype, "create"));
 Headers("x-cart-id", cartIdPipe)(OrderController.prototype, "create", 0);
 Body()(OrderController.prototype, "create", 1);
+Req()(OrderController.prototype, "create", 2);
 
 function getCookie(request, name) {
   const cookies = (request.headers?.cookie || "").split(";");

@@ -145,7 +145,7 @@ test("cart and orders persist and order submission empties the cart", async () =
   assert.equal(createdOrder.body.data.status, "received");
   assert.equal((await request("/api/cart", "GET", undefined, cartHeaders)).body.data.items.length, 0);
   assert.equal((await request(`/api/orders/${createdOrder.body.data.id}`)).body.data.id, 1);
-  assert.equal((await request("/api/orders")).body.data.length, 1);
+  assert.equal((await request("/api/orders")).body.data.length, 0);
   assert.equal((await request("/api/orders", "POST", customer, cartHeaders)).status, 400);
 
   await stopServer();
@@ -228,4 +228,27 @@ test("accounts support signup, login, sessions, and persisted credentials", asyn
     (await request("/api/auth/me", "GET", undefined, { Cookie: loginCookie })).body.data.user.name,
     "Rina Shah"
   );
+  await request("/api/cart", "POST", { productId: 1, quantity: 1 }, {
+    "x-cart-id": "signed-order-cart",
+    Cookie: loginCookie
+  });
+  const signedOrder = await request("/api/orders", "POST", {
+    firstName: "Rina",
+    lastName: "Shah",
+    email: "rina@example.com",
+    address: "10 Main Street",
+    city: "Lahore",
+    postalCode: "54000",
+    payment: "Pay on delivery"
+  }, {
+    "x-cart-id": "signed-order-cart",
+    Cookie: loginCookie
+  });
+  assert.equal(signedOrder.status, 201);
+  const signedOrders = await request("/api/orders", "GET", undefined, {
+    Cookie: loginCookie
+  });
+  assert.equal(signedOrders.status, 200);
+  assert.equal(signedOrders.body.data.length, 1);
+  assert.equal(signedOrders.body.data[0].id, signedOrder.body.data.id);
 });

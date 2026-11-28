@@ -50,7 +50,7 @@ Successful responses use `{ "data": ... }`; errors use
 | POST | `/api/cart` | Add `{ "productId": 1, "quantity": 1 }` |
 | PATCH | `/api/cart/items/:productId` | Set item quantity; zero removes the item |
 | DELETE | `/api/cart/items/:productId` | Remove an item |
-| GET | `/api/orders` | List saved orders |
+| GET | `/api/orders` | List orders for the signed-in account |
 | GET | `/api/orders/:id` | Read one saved order |
 | POST | `/api/orders` | Create an order from the cart and clear the cart |
 

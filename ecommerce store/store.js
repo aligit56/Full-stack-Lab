@@ -15,6 +15,26 @@ let activeCategory = "";
 let allLoadedProducts = [];
 let toastTimer;
 
+function fallbackImage(image, label = "Morrow Supply") {
+  if (image.dataset.fallbackApplied) return;
+  image.dataset.fallbackApplied = "true";
+  const safeLabel = String(label).replace(/[<>&"]/g, "");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1000" viewBox="0 0 900 1000">
+    <rect width="900" height="1000" fill="#dce9df"/>
+    <rect x="85" y="95" width="730" height="810" rx="8" fill="#f5f4ef" stroke="#315e4b" stroke-width="6"/>
+    <circle cx="450" cy="390" r="150" fill="#e4f080"/>
+    <path d="M350 390h200v180H350z" fill="#315e4b" opacity=".18"/>
+    <text x="450" y="690" text-anchor="middle" fill="#202c27" font-family="Arial,sans-serif" font-size="38" font-weight="700">${safeLabel}</text>
+  </svg>`;
+  image.src = `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
+document.addEventListener("error", (event) => {
+  if (event.target instanceof HTMLImageElement) {
+    fallbackImage(event.target, event.target.alt || "Morrow Supply");
+  }
+}, true);
+
 function showToast(message) {
   const toast = document.querySelector("#toast");
   toast.textContent = message;
@@ -29,6 +49,7 @@ function applyTheme(theme) {
   const toggle = document.querySelector("#theme-toggle");
   toggle.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
   toggle.querySelector(".theme-icon").textContent = dark ? "☀" : "◐";
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#171d19" : "#f5f4ef");
   localStorage.setItem("morrow-theme", theme);
 }
 
@@ -79,8 +100,57 @@ function setAccountUser(user) {
     document.querySelector("#account-email").textContent = user.email;
     accountLink.textContent = `Hi, ${user.name}`;
     accountStatus.textContent = "You are signed in.";
+    loadOrderHistory();
   } else {
     accountLink.textContent = "Sign in";
+    renderOrderHistory([]);
+  }
+}
+
+function renderOrderHistory(orders) {
+  const container = document.querySelector("#order-history");
+  const count = document.querySelector("#order-count");
+  container.replaceChildren();
+  count.textContent = `${orders.length} ${orders.length === 1 ? "order" : "orders"}`;
+  if (!orders.length) {
+    container.append(element("p", "order-empty", "Your first order will appear here."));
+    return;
+  }
+  const cards = orders
+    .slice()
+    .sort((first, second) => new Date(second.createdAt) - new Date(first.createdAt))
+    .map((order) => {
+      const card = element("article", "order-card");
+      const heading = element("div", "order-card-heading");
+      heading.append(element("strong", "", `Order #${order.id}`));
+      heading.append(element("span", "order-status", order.status));
+      const meta = element("p", "order-card-meta");
+      const date = new Date(order.createdAt).toLocaleDateString(undefined, {
+        year: "numeric",
+        month: "short",
+        day: "numeric"
+      });
+      meta.append(element("span", "", date), element("strong", "", money(order.total)));
+      const products = element("p", "order-card-products");
+      products.textContent = order.items.map((item) => `${item.quantity}× ${item.name}`).join(" · ");
+      card.append(heading, meta, products);
+      card.addEventListener("click", () => {
+        document.querySelector("#checkout-status").textContent =
+          `Order #${order.id} is ${order.status}. Total ${money(order.total)}.`;
+        document.querySelector("#checkout").scrollIntoView({ behavior: "smooth" });
+      });
+      return card;
+    });
+  container.append(...cards);
+}
+
+async function loadOrderHistory() {
+  const container = document.querySelector("#order-history");
+  container.replaceChildren(element("p", "order-empty", "Loading your orders…"));
+  try {
+    renderOrderHistory(await api("/api/orders"));
+  } catch (error) {
+    container.replaceChildren(element("p", "order-empty", error.message));
   }
 }
 
@@ -457,6 +527,9 @@ document.querySelector("#place-order").addEventListener("click", async () => {
     });
     checkoutStatus.textContent = `Order #${order.id} received. Payment is not processed in this demo.`;
     await refreshCart();
+    if (document.querySelector("#account-session").hidden === false) {
+      await loadOrderHistory();
+    }
   } catch (error) {
     checkoutStatus.textContent = error.message;
   } finally {
@@ -468,3 +541,20 @@ Promise.all([loadProducts(), refreshCart()]).catch((error) => {
   checkoutStatus.textContent = `Store API error: ${error.message}`;
 });
 loadAccount();
+
+const revealTargets = document.querySelectorAll(
+  ".section-heading, .product-card, .review-card, .story-image-wrap, .story-copy, .checkout-form, .account-form, .bag-summary"
+);
+if ("IntersectionObserver" in window) {
+  const revealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("is-visible");
+      observer.unobserve(entry.target);
+    });
+  }, { threshold: 0.08, rootMargin: "0 0 -40px" });
+  revealTargets.forEach((target) => {
+    target.classList.add("reveal");
+    revealObserver.observe(target);
+  });
+}

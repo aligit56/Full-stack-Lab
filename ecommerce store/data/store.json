@@ -87,13 +87,175 @@
       "tag": "LIMITED RUN",
       "rating": 4.7,
       "reviewCount": 6
+    },
+    {
+      "id": 9,
+      "name": "River Glass Carafe",
+      "price": 38,
+      "category": "Tableware",
+      "description": "Hand-blown glass · Water-clear",
+      "image": "https://images.unsplash.com/photo-1544148103-0773bf10d330?auto=format&fit=crop&w=900&q=85",
+      "tag": "NEW",
+      "rating": 4.8,
+      "reviewCount": 24
+    },
+    {
+      "id": 10,
+      "name": "Paper Lantern",
+      "price": 68,
+      "category": "Lighting",
+      "description": "Washed linen · Soft ambient glow",
+      "image": "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=900&q=85",
+      "tag": "BESTSELLER",
+      "rating": 4.9,
+      "reviewCount": 36
+    },
+    {
+      "id": 11,
+      "name": "Woven Window Cloth",
+      "price": 36,
+      "category": "Textiles",
+      "description": "Undyed cotton · Gently textured",
+      "image": "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=85",
+      "tag": "MAKER PICK",
+      "rating": 4.6,
+      "reviewCount": 11
+    },
+    {
+      "id": 12,
+      "name": "Sculpted Oak Bowl",
+      "price": 58,
+      "category": "Decor",
+      "description": "Solid oak · Food-safe finish",
+      "image": "https://images.unsplash.com/photo-1610701596007-11502861dcfa?auto=format&fit=crop&w=900&q=85",
+      "tag": "LIMITED RUN",
+      "rating": 4.7,
+      "reviewCount": 14
+    },
+    {
+      "id": 13,
+      "name": "Everyday Pouring Jug",
+      "price": 44,
+      "category": "Tableware",
+      "description": "Glazed ceramic · Comfortable grip",
+      "image": "https://images.unsplash.com/photo-1577937927133-66ef06acdf18?auto=format&fit=crop&w=900&q=85",
+      "tag": "NEW",
+      "rating": 4.8,
+      "reviewCount": 18
+    },
+    {
+      "id": 14,
+      "name": "Moon Reading Lamp",
+      "price": 112,
+      "category": "Lighting",
+      "description": "Opal glass · Adjustable warm light",
+      "image": "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=900&q=85",
+      "tag": "MAKER PICK",
+      "rating": 4.9,
+      "reviewCount": 27
+    },
+    {
+      "id": 15,
+      "name": "Wool Hearth Blanket",
+      "price": 118,
+      "category": "Textiles",
+      "description": "Soft wool blend · Forest check",
+      "image": "https://images.unsplash.com/photo-1580301762395-21ce84d00bc6?auto=format&fit=crop&w=900&q=85",
+      "tag": "LIMITED RUN",
+      "rating": 4.9,
+      "reviewCount": 22
+    },
+    {
+      "id": 16,
+      "name": "Pebble Catchall",
+      "price": 26,
+      "category": "Decor",
+      "description": "Cast stone · For small essentials",
+      "image": "https://images.unsplash.com/photo-1618220179428-22790b461013?auto=format&fit=crop&w=900&q=85",
+      "tag": "NEW",
+      "rating": 4.7,
+      "reviewCount": 9
     }
   ],
-  "carts": {},
-  "orders": [],
-  "nextProductId": 9,
-  "nextOrderId": 1,
-  "catalogSeedVersion": 1,
+  "carts": {
+    "5af34e42-67b3-4a86-a36b-ca19cc8b3844": {
+      "items": []
+    }
+  },
+  "orders": [
+    {
+      "id": 1,
+      "items": [
+        {
+          "productId": 7,
+          "name": "Soft Edge Cushion",
+          "price": 48,
+          "quantity": 1,
+          "lineTotal": 48
+        }
+      ],
+      "subtotal": 48,
+      "shipping": 8,
+      "total": 56,
+      "customer": {
+        "firstName": "Muhammad",
+        "lastName": "Ali",
+        "email": "alisheikx345@gmail.com",
+        "address": "NW 364 Said Pur Road Sattelite Town Rawalpindi",
+        "city": "RAWALPINDI",
+        "postalCode": "46300",
+        "payment": "Pay on delivery"
+      },
+      "status": "received",
+      "createdAt": "2026-11-28T16:19:10.366Z",
+      "userId": 1,
+      "statusHistory": [
+        {
+          "status": "received",
+          "label": "Order received",
+          "createdAt": "2026-11-28T16:19:10.366Z"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "items": [
+        {
+          "productId": 13,
+          "name": "Everyday Pouring Jug",
+          "price": 44,
+          "quantity": 1,
+          "lineTotal": 44
+        }
+      ],
+      "subtotal": 44,
+      "shipping": 8,
+      "total": 52,
+      "customer": {
+        "firstName": "Muhammad",
+        "lastName": "Ali",
+        "email": "alisheikx345@gmail.com",
+        "address": "NW 364 Said Pur Road Sattelite Town Rawalpindi",
+        "city": "RAWALPINDI",
+        "postalCode": "46300",
+        "payment": "Credit or debit card"
+      },
+      "userId": 1,
+      "ownerEmail": "alisheikx345@gmail.com",
+      "status": "received",
+      "statusHistory": [
+        {
+          "status": "received",
+          "label": "Order received",
+          "createdAt": "2026-11-28T16:34:26.795Z"
+        }
+      ],
+      "createdAt": "2026-11-28T16:34:26.795Z"
+    }
+  ],
+  "nextProductId": 17,
+  "nextOrderId": 3,
+  "catalogSeedVersion": 3,
   "users": [
     {
       "id": 1,
