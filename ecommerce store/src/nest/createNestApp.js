@@ -1,7 +1,6 @@
 const path = require("node:path");
 const express = require("express");
 const { NestFactory } = require("@nestjs/core");
-const { ValidationPipe } = require("@nestjs/common");
 const { StoreApplicationModule } = require("./appModule");
 const {
   ApiExceptionFilter,
@@ -32,11 +31,6 @@ async function createNestApp({ store } = {}) {
   app.useGlobalFilters(new ApiExceptionFilter());
   app.useGlobalInterceptors(new ApiResponseInterceptor());
   app.useGlobalGuards(app.get("AUTH_GUARD"));
-  app.useGlobalPipes(new ValidationPipe({
-    transform: false,
-    whitelist: true,
-    forbidUnknownValues: false
-  }));
   await app.init();
   return app;
 }

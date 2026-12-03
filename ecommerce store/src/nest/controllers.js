@@ -49,16 +49,21 @@ Param("id", parseId)(ProductController.prototype, "delete", 0);
 
 class CartController {
   constructor(service) { this.service = service; }
-  get(cartId) { return this.service.get(cartId); }
-  add(cartId, body) { return this.service.addItem(cartId, body); }
-  setQuantity(cartId, productId, body) { return this.service.setQuantity(cartId, productId, body); }
-  remove(cartId, productId) { return this.service.removeItem(cartId, productId); }
+  get(cartId) { return this.service.get(cartIdPipe.transform(cartId)); }
+  add(cartId, body) { return this.service.addItem(cartIdPipe.transform(cartId), body); }
+  setQuantity(cartId, productId, body) {
+    return this.service.setQuantity(cartIdPipe.transform(cartId), productId, body);
+  }
+  remove(cartId, productId) {
+    return this.service.removeItem(cartIdPipe.transform(cartId), productId);
+  }
 }
 Controller("/api/cart")(CartController);
 Inject("CART_CONTROLLER")(CartController, undefined, 0);
 Get()(CartController.prototype, "get", Object.getOwnPropertyDescriptor(CartController.prototype, "get"));
 Headers("x-cart-id", cartIdPipe)(CartController.prototype, "get", 0);
 Post()(CartController.prototype, "add", Object.getOwnPropertyDescriptor(CartController.prototype, "add"));
+HttpCode(200)(CartController.prototype, "add", Object.getOwnPropertyDescriptor(CartController.prototype, "add"));
 Headers("x-cart-id", cartIdPipe)(CartController.prototype, "add", 0);
 Body()(CartController.prototype, "add", 1);
 Patch("/items/:productId")(CartController.prototype, "setQuantity", Object.getOwnPropertyDescriptor(CartController.prototype, "setQuantity"));
@@ -136,11 +141,13 @@ HttpCode(201)(AuthController.prototype, "signup", Object.getOwnPropertyDescripto
 Body()(AuthController.prototype, "signup", 0);
 Res({ passthrough: true })(AuthController.prototype, "signup", 1);
 Post("/login")(AuthController.prototype, "login", Object.getOwnPropertyDescriptor(AuthController.prototype, "login"));
+HttpCode(200)(AuthController.prototype, "login", Object.getOwnPropertyDescriptor(AuthController.prototype, "login"));
 Body()(AuthController.prototype, "login", 0);
 Res({ passthrough: true })(AuthController.prototype, "login", 1);
 Get("/me")(AuthController.prototype, "me", Object.getOwnPropertyDescriptor(AuthController.prototype, "me"));
 Req()(AuthController.prototype, "me", 0);
 Post("/logout")(AuthController.prototype, "logout", Object.getOwnPropertyDescriptor(AuthController.prototype, "logout"));
+HttpCode(200)(AuthController.prototype, "logout", Object.getOwnPropertyDescriptor(AuthController.prototype, "logout"));
 Req()(AuthController.prototype, "logout", 0);
 Res({ passthrough: true })(AuthController.prototype, "logout", 1);
 

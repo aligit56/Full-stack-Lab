@@ -9,8 +9,8 @@ class OrderService {
     return this.store.listOrders(userId);
   }
 
-  get(id, userId = null) {
-    const order = this.store.getOrder(id, userId);
+  async get(id, userId = null) {
+    const order = await this.store.getOrder(id, userId);
     if (!order) throw ApiError.notFound("Order not found");
     return order;
   }

@@ -9,8 +9,8 @@ class ProductService {
     return this.store.listProducts(filters);
   }
 
-  get(id) {
-    const product = this.store.getProduct(id);
+  async get(id) {
+    const product = await this.store.getProduct(id);
     if (!product) throw ApiError.notFound("Product not found");
     return product;
   }

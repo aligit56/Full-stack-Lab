@@ -552,7 +552,7 @@ if ("IntersectionObserver" in window) {
       entry.target.classList.add("is-visible");
       observer.unobserve(entry.target);
     });
-  }, { threshold: 0.08, rootMargin: "0 0 -40px" });
+  }, { threshold: 0.08, rootMargin: "0px 0px -40px 0px" });
   revealTargets.forEach((target) => {
     target.classList.add("reveal");
     revealObserver.observe(target);

@@ -12,6 +12,7 @@ function validateObject(body) {
 function validateProduct(body, { partial = false } = {}) {
   validateObject(body);
   const product = {};
+  const maxLengths = { name: 200, category: 100 };
   for (const field of productFields) {
     if (!Object.prototype.hasOwnProperty.call(body, field)) {
       if (!partial) throw ApiError.badRequest(`${field} is required`);
@@ -19,16 +20,62 @@ function validateProduct(body, { partial = false } = {}) {
     }
     const value = body[field];
     if (field === "price") {
-      if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
-        throw ApiError.badRequest("price must be a non-negative number");
+      if (
+        typeof value !== "number" ||
+        !Number.isFinite(value) ||
+        value < 0 ||
+        value > 99999999.99 ||
+        Math.abs(value - Number(value.toFixed(2))) > 1e-8
+      ) {
+        throw ApiError.badRequest("price must be a non-negative amount with at most two decimal places");
       }
       product.price = value;
     } else {
-      if (typeof value !== "string" || value.trim() === "") {
-        throw ApiError.badRequest(`${field} must be a non-empty string`);
+      if (
+        typeof value !== "string" ||
+        value.trim() === "" ||
+        (maxLengths[field] && value.trim().length > maxLengths[field])
+      ) {
+        throw ApiError.badRequest(
+          maxLengths[field]
+            ? `${field} must be a non-empty string of at most ${maxLengths[field]} characters`
+            : `${field} must be a non-empty string`
+        );
       }
       product[field] = value.trim();
     }
+  }
+
+  const optionalFields = ["tag", "rating", "reviewCount"];
+  for (const field of optionalFields) {
+    if (!Object.prototype.hasOwnProperty.call(body, field)) continue;
+    const value = body[field];
+    if (field === "tag") {
+      if (typeof value !== "string" || value.trim() === "" || value.trim().length > 100) {
+        throw ApiError.badRequest("tag must be a non-empty string of at most 100 characters");
+      }
+      product.tag = value.trim();
+    } else if (field === "rating") {
+      if (
+        typeof value !== "number" ||
+        !Number.isFinite(value) ||
+        value < 0 ||
+        value > 5 ||
+        Math.abs(value - Number(value.toFixed(1))) > 1e-8
+      ) {
+        throw ApiError.badRequest("rating must be between 0 and 5 with at most one decimal place");
+      }
+      product.rating = value;
+    } else {
+      if (!Number.isSafeInteger(value) || value < 0 || value > 2147483647) {
+        throw ApiError.badRequest("reviewCount must be a non-negative integer");
+      }
+      product.reviewCount = value;
+    }
+  }
+
+  if (partial && Object.keys(product).length === 0) {
+    throw ApiError.badRequest("At least one product field must be provided");
   }
   return product;
 }
@@ -44,7 +91,10 @@ function validateCustomer(body) {
     }
     customer[field] = value.trim();
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)) {
+  if (
+    customer.email.length > 254 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)
+  ) {
     throw ApiError.badRequest("email must be valid");
   }
   return customer;
@@ -75,7 +125,11 @@ function validateCredentials(body, { signup = false } = {}) {
   if (signup && (typeof body.name !== "string" || !body.name.trim() || body.name.trim().length > 80)) {
     throw ApiError.badRequest("name must be between 1 and 80 characters");
   }
-  if (typeof body.email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim())) {
+  if (
+    typeof body.email !== "string" ||
+    body.email.trim().length > 254 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim())
+  ) {
     throw ApiError.badRequest("email must be valid");
   }
   if (

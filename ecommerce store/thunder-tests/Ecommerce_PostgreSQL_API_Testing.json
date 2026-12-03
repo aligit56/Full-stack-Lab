@@ -1,0 +1,990 @@
+{
+  "info": {
+    "_postman_id": "f40ef00f-ef11-4cf5-99ae-9b454e4caa01",
+    "name": "Ecommerce PostgreSQL API Testing",
+    "description": "Portable Postman v2.1 collection format imported into Thunder Client 3.2.7. No Postman app or Newman is required. Requests use the local PostgreSQL-backed NestJS API.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "item": [
+        {
+          "name": "API and PostgreSQL health",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/health",
+            "description": "Expected 200: data.status is ok and data.database is connected."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });",
+                "pm.test(\"Database is connected\", function () {",
+                "  const body = pm.response.json();",
+                "  pm.expect(body.data.status).to.eql(\"ok\");",
+                "  pm.expect(body.data.database).to.eql(\"connected\");",
+                "});"
+              ]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Signup test account",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Thunder Demo User\",\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/signup",
+            "description": "Expected 201. Change testEmail before rerunning signup if the test account already exists. The response sets an HttpOnly session cookie."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 201\", function () { pm.expect(pm.response.code).to.eql(201); });",
+                "const body = pm.response.json();",
+                "const cookie = pm.response.headers.get(\"Set-Cookie\");",
+                "pm.environment.set(\"userId\", String(body.data.user.id));",
+                "pm.environment.set(\"authToken\", cookie.split(\";\")[0]);"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Login with valid credentials",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Expected 200 and a refreshed HttpOnly session cookie."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });",
+                "const body = pm.response.json();",
+                "const cookie = pm.response.headers.get(\"Set-Cookie\");",
+                "pm.environment.set(\"userId\", String(body.data.user.id));",
+                "pm.environment.set(\"authToken\", cookie.split(\";\")[0]);"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Current account",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Cookie", "value": "{{authToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/auth/me",
+            "description": "Expected 200 with data.user.id matching the saved userId."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });",
+                "pm.test(\"Authenticated user matches environment\", function () {",
+                "  pm.expect(String(pm.response.json().data.user.id)).to.eql(pm.environment.get(\"userId\"));",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Login with incorrect password",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"Wrong-password-123!\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Expected 401 with an error envelope."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 401\", function () { pm.expect(pm.response.code).to.eql(401); });",
+                "pm.test(\"Error response shape\", function () { pm.expect(pm.response.json().error.message).to.be.a(\"string\"); });"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Signup duplicate email",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Thunder Demo User\",\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/signup",
+            "description": "Expected 409 because signup above created this email."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 409\", function () { pm.expect(pm.response.code).to.eql(409); });"]
+            }
+          }]
+        },
+        {
+          "name": "Signup missing required fields",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/signup",
+            "description": "Expected 400 with a validation error."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 400\", function () { pm.expect(pm.response.code).to.eql(400); });"]
+            }
+          }]
+        },
+        {
+          "name": "Signup invalid email",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Thunder Demo User\",\n  \"email\": \"not-an-email\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/signup",
+            "description": "Expected 400 because the email format is invalid."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 400\", function () { pm.expect(pm.response.code).to.eql(400); });"]
+            }
+          }]
+        },
+        {
+          "name": "Orders require authentication",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/orders",
+            "description": "Expected 401 because no cookie is sent."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 401\", function () { pm.expect(pm.response.code).to.eql(401); });"]
+            }
+          }]
+        },
+        {
+          "name": "Orders reject invalid session",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Cookie", "value": "morrow_session=invalid-token" }
+            ],
+            "url": "{{baseUrl}}/api/orders",
+            "description": "Expected 401 for a malformed or unknown session token."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 401\", function () { pm.expect(pm.response.code).to.eql(401); });"]
+            }
+          }]
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Cookie", "value": "{{authToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/auth/logout",
+            "description": "Expected 200 and an expired session cookie."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });",
+                "pm.environment.set(\"authToken\", \"\");"
+              ]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "List products",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/products",
+            "description": "Expected 200 with a non-empty PostgreSQL-backed product array."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });",
+                "pm.test(\"Product list is not empty\", function () { pm.expect(pm.response.json().data.length).to.be.above(0); });"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Get product by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/products/{{productId}}",
+            "description": "Expected 200 and a product whose ID matches productId."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });",
+                "pm.test(\"Product ID matches\", function () { pm.expect(String(pm.response.json().data.id)).to.eql(pm.environment.get(\"productId\")); });"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Filter products by category",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/products?category=Lighting",
+            "description": "Expected 200 and products in the Lighting category."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });",
+                "pm.test(\"Filtered products match category\", function () { pm.expect(pm.response.json().data[0].category).to.eql(\"Lighting\"); });"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Search products",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/products?search=stoneware",
+            "description": "Expected 200 with matching product descriptions or names."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });"]
+            }
+          }]
+        },
+        {
+          "name": "Create product",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Thunder Demo Product\",\n  \"price\": 29.5,\n  \"category\": \"Decor\",\n  \"description\": \"Temporary product for Thunder Client CRUD testing\",\n  \"image\": \"https://example.com/thunder-demo.jpg\",\n  \"tag\": \"TEST\",\n  \"rating\": 0,\n  \"reviewCount\": 0\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/products",
+            "description": "Expected 201. Captures the new product ID for following CRUD requests."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 201\", function () { pm.expect(pm.response.code).to.eql(201); });",
+                "pm.environment.set(\"productId\", String(pm.response.json().data.id));"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Patch product",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 31.25,\n  \"rating\": 4.5\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/products/{{productId}}",
+            "description": "Expected 200 with updated price and rating."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });",
+                "pm.test(\"Product patch persisted\", function () { pm.expect(pm.response.json().data.price).to.eql(31.25); });"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Replace product",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Thunder Demo Product Replaced\",\n  \"price\": 32,\n  \"category\": \"Decor\",\n  \"description\": \"Replacement product used by the local API collection\",\n  \"image\": \"https://example.com/thunder-demo-replaced.jpg\",\n  \"tag\": \"TEST\",\n  \"rating\": 4.8,\n  \"reviewCount\": 2\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/products/{{productId}}",
+            "description": "Expected 200 with the replacement product fields."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });",
+                "pm.test(\"Replacement name is returned\", function () { pm.expect(pm.response.json().data.name).to.eql(\"Thunder Demo Product Replaced\"); });"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Delete test product",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/products/{{productId}}",
+            "description": "Deletes only the product created by this collection, then resets productId to the seeded sample product 1."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });",
+                "pm.environment.set(\"productId\", \"1\");"
+              ]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Cart Management",
+      "item": [
+        {
+          "name": "Get cart",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "x-cart-id", "value": "{{cartId}}" }
+            ],
+            "url": "{{baseUrl}}/api/cart",
+            "description": "Expected 200 with cart items and totals. The API creates the cart record on first access."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });"]
+            }
+          }]
+        },
+        {
+          "name": "Add product to cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-cart-id", "value": "{{cartId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{productId}},\n  \"quantity\": 2\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/cart",
+            "description": "Expected 200; cart subtotal should include two units of productId."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });"]
+            }
+          }]
+        },
+        {
+          "name": "Add second product to cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-cart-id", "value": "{{cartId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": 2,\n  \"quantity\": 1\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/cart",
+            "description": "Expected 200 with two distinct cart items."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });",
+                "pm.test(\"Two products are in cart\", function () { pm.expect(pm.response.json().data.items.length).to.eql(2); });"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Update cart quantity",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-cart-id", "value": "{{cartId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 3\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/cart/items/{{productId}}",
+            "description": "Expected 200 with productId quantity changed to 3."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });"]
+            }
+          }]
+        },
+        {
+          "name": "Remove second product",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "x-cart-id", "value": "{{cartId}}" }
+            ],
+            "url": "{{baseUrl}}/api/cart/items/2",
+            "description": "Expected 200 and one remaining cart item."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });",
+                "pm.test(\"One item remains\", function () { pm.expect(pm.response.json().data.items.length).to.eql(1); });"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Remove remaining product",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "x-cart-id", "value": "{{cartId}}" }
+            ],
+            "url": "{{baseUrl}}/api/cart/items/{{productId}}",
+            "description": "Expected 200 and an empty cart."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });",
+                "pm.test(\"Cart is empty\", function () { pm.expect(pm.response.json().data.items.length).to.eql(0); });"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Add nonexistent product",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-cart-id", "value": "{{cartId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": 999999,\n  \"quantity\": 1\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/cart",
+            "description": "Expected 404 for a product ID not in PostgreSQL."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 404\", function () { pm.expect(pm.response.code).to.eql(404); });"]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Order Management",
+      "item": [
+        {
+          "name": "Login for order history",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Expected 200. Restores the session after the Authentication folder's logout request."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });",
+                "pm.environment.set(\"authToken\", pm.response.headers.get(\"Set-Cookie\").split(\";\")[0]);"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Prepare cart for order",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-cart-id", "value": "{{cartId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{productId}},\n  \"quantity\": 2\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/cart",
+            "description": "Expected 200 and a populated cart for checkout."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });"]
+            }
+          }]
+        },
+        {
+          "name": "Create order",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-cart-id", "value": "{{cartId}}" },
+              { "key": "Cookie", "value": "{{authToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Thunder\",\n  \"lastName\": \"Demo\",\n  \"email\": \"{{testEmail}}\",\n  \"address\": \"1 Demo Street\",\n  \"city\": \"Test City\",\n  \"postalCode\": \"00000\",\n  \"payment\": \"Pay on delivery\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/orders",
+            "description": "Expected 201. Creates order and order_items in one transaction, clears cart, and saves orderId."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 201\", function () { pm.expect(pm.response.code).to.eql(201); });",
+                "const body = pm.response.json();",
+                "pm.environment.set(\"orderId\", String(body.data.id));",
+                "pm.test(\"Order contains its item snapshot\", function () { pm.expect(body.data.items.length).to.eql(1); });"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "List signed-in user's orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Cookie", "value": "{{authToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/orders",
+            "description": "Expected 200 and the newly created order in data."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });",
+                "pm.test(\"Order appears in account history\", function () {",
+                "  const orders = pm.response.json().data;",
+                "  pm.expect(orders.some(function (order) { return String(order.id) === pm.environment.get(\"orderId\"); })).to.eql(true);",
+                "});"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Get order by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Cookie", "value": "{{authToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/orders/{{orderId}}",
+            "description": "Expected 200 for the authenticated order owner."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 200\", function () { pm.expect(pm.response.code).to.eql(200); });"]
+            }
+          }]
+        },
+        {
+          "name": "Get nonexistent order",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Cookie", "value": "{{authToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/orders/999999",
+            "description": "Expected 404 for an order that does not exist."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 404\", function () { pm.expect(pm.response.code).to.eql(404); });"]
+            }
+          }]
+        },
+        {
+          "name": "Create order from empty cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-cart-id", "value": "{{cartId}}" },
+              { "key": "Cookie", "value": "{{authToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Thunder\",\n  \"lastName\": \"Demo\",\n  \"email\": \"{{testEmail}}\",\n  \"address\": \"1 Demo Street\",\n  \"city\": \"Test City\",\n  \"postalCode\": \"00000\",\n  \"payment\": \"Pay on delivery\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/orders",
+            "description": "Expected 400; the preceding order transaction cleared this cart."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 400\", function () { pm.expect(pm.response.code).to.eql(400); });"]
+            }
+          }]
+        }
+      ]
+    },
+    {
+      "name": "Validation and Error Testing",
+      "item": [
+        {
+          "name": "Get nonexistent product",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/products/999999",
+            "description": "Expected 404."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 404\", function () { pm.expect(pm.response.code).to.eql(404); });"]
+            }
+          }]
+        },
+        {
+          "name": "Reject non-numeric product ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/products/not-a-number",
+            "description": "Expected 400 from the positive integer route pipe."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 400\", function () { pm.expect(pm.response.code).to.eql(400); });"]
+            }
+          }]
+        },
+        {
+          "name": "Reject product with invalid price",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Invalid Price\",\n  \"price\": -1,\n  \"category\": \"Decor\",\n  \"description\": \"Invalid test payload\",\n  \"image\": \"https://example.com/invalid.jpg\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/products",
+            "description": "Expected 400; negative prices are rejected before reaching PostgreSQL."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 400\", function () { pm.expect(pm.response.code).to.eql(400); });"]
+            }
+          }]
+        },
+        {
+          "name": "Reject rating outside range",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Invalid Rating\",\n  \"price\": 12,\n  \"category\": \"Decor\",\n  \"description\": \"Invalid test payload\",\n  \"image\": \"https://example.com/invalid.jpg\",\n  \"rating\": 5.5\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/products",
+            "description": "Expected 400; ratings are limited to 0 through 5 in one-decimal increments."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 400\", function () { pm.expect(pm.response.code).to.eql(400); });"]
+            }
+          }]
+        },
+        {
+          "name": "Reject invalid cart quantity",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-cart-id", "value": "{{cartId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{productId}},\n  \"quantity\": 100\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/cart",
+            "description": "Expected 400 because cart quantity must be between 1 and 99."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 400\", function () { pm.expect(pm.response.code).to.eql(400); });"]
+            }
+          }]
+        },
+        {
+          "name": "Reject invalid cart ID header",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "x-cart-id", "value": "invalid cart id with spaces" }
+            ],
+            "url": "{{baseUrl}}/api/cart",
+            "description": "Expected 400 because cart IDs allow only letters, numbers, underscores, and hyphens."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 400\", function () { pm.expect(pm.response.code).to.eql(400); });"]
+            }
+          }]
+        },
+        {
+          "name": "Reject malformed JSON",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/products",
+            "description": "Expected 400 and a Malformed JSON request body error."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": [
+                "pm.test(\"HTTP 400\", function () { pm.expect(pm.response.code).to.eql(400); });",
+                "pm.test(\"Malformed JSON message is returned\", function () { pm.expect(pm.response.json().error.message).to.include(\"Malformed JSON\"); });"
+              ]
+            }
+          }]
+        },
+        {
+          "name": "Reject incomplete order",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-cart-id", "value": "{{cartId}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Thunder\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/orders",
+            "description": "Expected 400 because required checkout fields are missing; no database rows should be added."
+          },
+          "event": [{
+            "listen": "test",
+            "script": {
+              "type": "text/javascript",
+              "exec": ["pm.test(\"HTTP 400\", function () { pm.expect(pm.response.code).to.eql(400); });"]
+            }
+          }]
+        }
+      ]
+    }
+  ]
+}

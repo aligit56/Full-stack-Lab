@@ -92,10 +92,16 @@ test("products support filters and complete CRUD with validation", async () => {
     category: "Decor",
     description: "Handwoven natural fibers",
     image: "https://example.com/basket.jpg",
+    tag: "NEW",
+    rating: 0,
+    reviewCount: 0,
     unexpected: "stripped"
   });
   assert.equal(created.status, 201);
   assert.equal(created.body.data.id, 17);
+  assert.equal(created.body.data.tag, "NEW");
+  assert.equal(created.body.data.rating, 0);
+  assert.equal(created.body.data.reviewCount, 0);
   assert.equal("unexpected" in created.body.data, false);
   const id = created.body.data.id;
 
@@ -114,6 +120,22 @@ test("products support filters and complete CRUD with validation", async () => {
   assert.equal(replaced.body.data.name, "New Basket");
 
   assert.equal((await request("/api/products", "POST", { name: "Missing fields" })).status, 400);
+  assert.equal((await request(`/api/products/${id}`, "PATCH", { name: "  " })).status, 400);
+  assert.equal((await request("/api/products", "POST", {
+    name: "Bad rating",
+    price: 10,
+    category: "Decor",
+    description: "Invalid rating",
+    image: "https://example.com/item.jpg",
+    rating: 5.5
+  })).status, 400);
+  assert.equal((await request("/api/products", "POST", {
+    name: "Bad precision",
+    price: 10.001,
+    category: "Decor",
+    description: "Invalid precision",
+    image: "https://example.com/item.jpg"
+  })).status, 400);
   assert.equal((await request(`/api/products/${id}`, "DELETE")).status, 200);
   assert.equal((await request(`/api/products/${id}`)).status, 404);
 });
@@ -144,13 +166,13 @@ test("cart and orders persist and order submission empties the cart", async () =
   assert.equal(createdOrder.body.data.total, 84);
   assert.equal(createdOrder.body.data.status, "received");
   assert.equal((await request("/api/cart", "GET", undefined, cartHeaders)).body.data.items.length, 0);
-  assert.equal((await request(`/api/orders/${createdOrder.body.data.id}`)).body.data.id, 1);
-  assert.equal((await request("/api/orders")).body.data.length, 0);
+  assert.equal((await request(`/api/orders/${createdOrder.body.data.id}`)).status, 401);
+  assert.equal((await request("/api/orders")).status, 401);
   assert.equal((await request("/api/orders", "POST", customer, cartHeaders)).status, 400);
 
   await stopServer();
   await startServer();
-  assert.equal((await request("/api/orders/1")).body.data.customer.email, customer.email);
+  assert.equal((await request("/api/orders/1")).status, 401);
   assert.equal((await request("/api/products/1")).body.data.name, "Still Form Cup");
 });
 
@@ -251,4 +273,10 @@ test("accounts support signup, login, sessions, and persisted credentials", asyn
   assert.equal(signedOrders.status, 200);
   assert.equal(signedOrders.body.data.length, 1);
   assert.equal(signedOrders.body.data[0].id, signedOrder.body.data.id);
+  assert.equal((await request(`/api/orders/${signedOrder.body.data.id}`, "GET", undefined, {
+    Cookie: loginCookie
+  })).body.data.id, signedOrder.body.data.id);
+  assert.equal((await request("/api/orders", "GET", undefined, {
+    Cookie: "morrow_session=invalid-token"
+  })).status, 401);
 });

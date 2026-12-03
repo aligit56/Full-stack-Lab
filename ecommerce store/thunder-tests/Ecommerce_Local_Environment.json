@@ -1,0 +1,16 @@
+{
+  "id": "77c09061-969c-44b2-910e-58cf8f071203",
+  "name": "Ecommerce Local",
+  "values": [
+    { "key": "baseUrl", "value": "http://localhost:3001", "type": "default", "enabled": true },
+    { "key": "authToken", "value": "", "type": "default", "enabled": true },
+    { "key": "userId", "value": "", "type": "default", "enabled": true },
+    { "key": "productId", "value": "1", "type": "default", "enabled": true },
+    { "key": "cartId", "value": "tc-ecommerce-lab", "type": "default", "enabled": true },
+    { "key": "orderId", "value": "", "type": "default", "enabled": true },
+    { "key": "testEmail", "value": "student@example.test", "type": "default", "enabled": true },
+    { "key": "testPassword", "value": "", "type": "default", "enabled": true }
+  ],
+  "_postman_variable_scope": "environment",
+  "_postman_exported_using": "Thunder Client 3.2.7"
+}

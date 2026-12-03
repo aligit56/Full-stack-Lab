@@ -9,6 +9,7 @@ const {
 } = require("./controllers");
 const RequestPipelineMiddleware = require("./middleware");
 const { AuthGuard } = require("./pipeline");
+const HealthController = require("./healthController");
 
 class StoreApplicationModule {
   configure(consumer) {
@@ -56,7 +57,7 @@ StoreApplicationModule.providers = [
 ];
 
 Module({
-  controllers: [ProductController, CartController, OrderController, AuthController],
+  controllers: [ProductController, CartController, OrderController, AuthController, HealthController],
   providers: StoreApplicationModule.providers
 })(StoreApplicationModule);
 
