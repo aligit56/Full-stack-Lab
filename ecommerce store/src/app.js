@@ -141,7 +141,7 @@ function createApp({ store } = {}) {
 
       if (resource === "auth" && segments.length === 3 && segments[2] === "me" && request.method === "GET") {
         sendJson(response, 200, {
-          data: { user: controllers.auth.me(getAuthToken(request)) }
+          data: { user: await controllers.auth.me(getAuthToken(request)) }
         });
         return;
       }
@@ -156,7 +156,7 @@ function createApp({ store } = {}) {
 
       if (resource === "products" && segments.length === 2) {
         if (request.method === "GET") {
-          const products = controllers.products.list({
+          const products = await controllers.products.list({
             category: url.searchParams.get("category") || undefined,
             search: url.searchParams.get("search") || undefined
           });
@@ -173,7 +173,7 @@ function createApp({ store } = {}) {
       if (resource === "products" && segments.length === 3) {
         const id = parseId(segments[2]);
         if (request.method === "GET") {
-          const product = controllers.products.get(id);
+          const product = await controllers.products.get(id);
           sendJson(response, 200, { data: product });
           return;
         }
@@ -193,7 +193,7 @@ function createApp({ store } = {}) {
       if (resource === "cart" && segments.length === 2) {
         const cartId = getCartId(request);
         if (request.method === "GET") {
-          sendJson(response, 200, { data: controllers.cart.get(cartId) });
+          sendJson(response, 200, { data: await controllers.cart.get(cartId) });
           return;
         }
         if (request.method === "POST") {
@@ -223,12 +223,12 @@ function createApp({ store } = {}) {
 
       if (resource === "orders" && segments.length === 2) {
         if (request.method === "GET") {
-          const user = controllers.auth.me(getAuthToken(request));
-          sendJson(response, 200, { data: controllers.orders.list(user?.id ?? null) });
+          const user = await controllers.auth.me(getAuthToken(request));
+          sendJson(response, 200, { data: await controllers.orders.list(user?.id ?? null) });
           return;
         }
         if (request.method === "POST") {
-          const user = controllers.auth.me(getAuthToken(request));
+          const user = await controllers.auth.me(getAuthToken(request));
           const order = await controllers.orders.create(
             getCartId(request),
             await readJsonBody(request),
@@ -240,8 +240,8 @@ function createApp({ store } = {}) {
       }
 
       if (resource === "orders" && segments.length === 3 && request.method === "GET") {
-        const user = controllers.auth.me(getAuthToken(request));
-        const order = controllers.orders.get(parseId(segments[2]), user?.id ?? null);
+        const user = await controllers.auth.me(getAuthToken(request));
+        const order = await controllers.orders.get(parseId(segments[2]), user?.id ?? null);
         sendJson(response, 200, { data: order });
         return;
       }

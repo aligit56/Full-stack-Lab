@@ -63,12 +63,12 @@ class AuthGuard {
     this.authController = authController;
   }
 
-  canActivate(context) {
+  async canActivate(context) {
     const request = context.switchToHttp().getRequest();
     const cookies = (request.headers.cookie || "").split(";");
     const cookie = cookies.map((item) => item.trim())
       .find((item) => item.startsWith("morrow_session="));
-    request.user = this.authController.me(
+    request.user = await this.authController.me(
       cookie ? cookie.slice("morrow_session=".length) : undefined
     );
     return true;

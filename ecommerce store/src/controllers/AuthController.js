@@ -13,8 +13,8 @@ class AuthController {
     return this.service.login(validateLogin(body));
   }
 
-  me(token) {
-    return this.service.getSessionUser(token);
+  async me(token) {
+    return await this.service.getSessionUser(token);
   }
 
   logout(token) {

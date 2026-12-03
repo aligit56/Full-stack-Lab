@@ -1,4 +1,4 @@
-const Store = require("../Store");
+const PostgresStore = require("../PostgresStore");
 const ProductService = require("../services/ProductService");
 const CartService = require("../services/CartService");
 const OrderService = require("../services/OrderService");
@@ -8,7 +8,7 @@ const CartController = require("../controllers/CartController");
 const OrderController = require("../controllers/OrderController");
 const AuthController = require("../controllers/AuthController");
 
-function createStoreModule({ store = new Store() } = {}) {
+function createStoreModule({ store = new PostgresStore() } = {}) {
   const productService = new ProductService(store);
   const cartService = new CartService(store);
   const orderService = new OrderService(store);

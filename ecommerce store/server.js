@@ -1,3 +1,4 @@
+require("dotenv").config();
 const { createNestApp } = require("./src/nest/createNestApp");
 
 async function bootstrap() {

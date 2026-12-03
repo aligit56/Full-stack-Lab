@@ -120,8 +120,8 @@ class AuthController {
     response.setHeader("Set-Cookie", authCookie(session.token));
     return { user: session.user };
   }
-  me(request) {
-    return { user: this.service.me(getCookie(request, "morrow_session")) };
+  async me(request) {
+    return { user: await this.service.getSessionUser(getCookie(request, "morrow_session")) };
   }
   logout(request, response) {
     this.service.logout(getCookie(request, "morrow_session"));

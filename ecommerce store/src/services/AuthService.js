@@ -13,7 +13,7 @@ class AuthService {
   }
 
   async signup({ name, email, password }) {
-    if (this.store.findUserByEmail(email)) {
+    if (await this.store.findUserByEmail(email)) {
       throw ApiError.conflict("An account with this email already exists");
     }
     const salt = randomBytes(16).toString("hex");
@@ -29,7 +29,7 @@ class AuthService {
   }
 
   async login({ email, password }) {
-    const user = this.store.findUserByEmail(email);
+    const user = await this.store.findUserByEmail(email);
     if (!user) throw ApiError.unauthorized("Email or password is incorrect");
 
     const actualHash = await scryptAsync(password, user.passwordSalt, PASSWORD_HASH_BYTES);
@@ -43,7 +43,7 @@ class AuthService {
     return this.createSession(user);
   }
 
-  getSessionUser(token) {
+  async getSessionUser(token) {
     if (!token) return null;
     const session = this.sessions.get(token);
     if (!session) return null;
@@ -51,7 +51,7 @@ class AuthService {
       this.sessions.delete(token);
       return null;
     }
-    const user = this.store.getUserById(session.userId);
+    const user = await this.store.getUserById(session.userId);
     return user ? this.publicUser(user) : null;
   }
 

@@ -1,5 +1,5 @@
 const { Module, MiddlewareConsumer, NestModule } = require("@nestjs/common");
-const Store = require("../Store");
+const PostgresStore = require("../PostgresStore");
 const { createStoreModule } = require("../modules/storeModule");
 const {
   ProductController,
@@ -19,7 +19,7 @@ class StoreApplicationModule {
 const STORE_KEY = "STORE";
 
 StoreApplicationModule.providers = [
-  { provide: STORE_KEY, useFactory: ({ store } = {}) => store || new Store(), inject: [] },
+  { provide: STORE_KEY, useFactory: ({ store } = {}) => store || new PostgresStore(), inject: [] },
   {
     provide: "CONTROLLERS",
     useFactory: (store) => createStoreModule({ store }),
