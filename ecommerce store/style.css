@@ -77,7 +77,7 @@ h1, h2, h3, p { margin-top: 0; }
 .product-grid { --bs-gutter-y: 2rem; }
 .product-card { height: 100%; transition: transform .2s ease; }
 .product-card:hover { transform: translateY(-3px); }
-.product-image-link { position: relative; display: block; overflow: hidden; aspect-ratio: 4 / 4.55; background: var(--green-soft); }
+.product-image-link { position: relative; display: block; width: 100%; padding: 0; overflow: hidden; border: 0; background: var(--green-soft); cursor: pointer; aspect-ratio: 4 / 4.55; }
 .product-image-link img { width: 100%; height: 100%; object-fit: cover; transition: transform .45s cubic-bezier(.2,.7,.2,1); }
 .product-image-link:hover img { transform: scale(1.045); }
 .product-tag { position: absolute; z-index: 1; top: 12px; left: 12px; padding: 6px 8px; background: var(--citrus); color: var(--ink); font-size: .52rem; font-weight: 800; letter-spacing: .09em; }

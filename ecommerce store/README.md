@@ -38,7 +38,8 @@ database in pgAdmin first.
 ## Add sample data and run
 
 Seed the sample products from `data/store.json` (existing product IDs are
-preserved), then check the connection and start the application:
+preserved), then check the connection and start the application. Starting the
+app builds the React storefront bundle before launching the server:
 
 ```powershell
 npm run db:seed
