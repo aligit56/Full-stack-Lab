@@ -9,10 +9,9 @@ const {
 } = require("./pipeline");
 
 async function createNestApp({ store } = {}) {
-  const app = await NestFactory.create(StoreApplicationModule, {
+  const app = await NestFactory.create(StoreApplicationModule.register({ store }), {
     logger: ["error", "warn", "log"]
   });
-  if (store) app.overrideProvider("STORE").useValue(store);
   app.use(express.json({ limit: "64kb" }));
   app.use((error, request, response, next) => {
     if (error && error.type === "entity.parse.failed") {

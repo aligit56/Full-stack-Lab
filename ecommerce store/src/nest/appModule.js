@@ -10,55 +10,56 @@ const {
 const RequestPipelineMiddleware = require("./middleware");
 const { AuthGuard } = require("./pipeline");
 const HealthController = require("./healthController");
+const STORE_KEY = "STORE";
 
 class StoreApplicationModule {
+  static register({ store } = {}) {
+    return {
+      module: StoreApplicationModule,
+      providers: [
+        { provide: STORE_KEY, useFactory: () => store || new PostgresStore() },
+        {
+          provide: "CONTROLLERS",
+          useFactory: (configuredStore) => createStoreModule({ store: configuredStore }),
+          inject: [STORE_KEY]
+        },
+        {
+          provide: "PRODUCT_CONTROLLER",
+          useFactory: (controllers) => controllers.products,
+          inject: ["CONTROLLERS"]
+        },
+        {
+          provide: "CART_CONTROLLER",
+          useFactory: (controllers) => controllers.cart,
+          inject: ["CONTROLLERS"]
+        },
+        {
+          provide: "ORDER_CONTROLLER",
+          useFactory: (controllers) => controllers.orders,
+          inject: ["CONTROLLERS"]
+        },
+        {
+          provide: "AUTH_CONTROLLER",
+          useFactory: (controllers) => controllers.auth,
+          inject: ["CONTROLLERS"]
+        },
+        {
+          provide: "AUTH_GUARD",
+          useFactory: (controllers) => new AuthGuard(controllers.auth),
+          inject: ["CONTROLLERS"]
+        }
+      ]
+    };
+  }
+
   configure(consumer) {
     consumer.apply(RequestPipelineMiddleware).forRoutes("*");
   }
 }
 
-const STORE_KEY = "STORE";
-
-StoreApplicationModule.providers = [
-  { provide: STORE_KEY, useFactory: ({ store } = {}) => store || new PostgresStore(), inject: [] },
-  {
-    provide: "CONTROLLERS",
-    useFactory: (store) => createStoreModule({ store }),
-    inject: [STORE_KEY]
-  },
-  {
-    provide: "PRODUCT_CONTROLLER",
-    useFactory: (controllers) => controllers.products,
-    inject: ["CONTROLLERS"]
-  },
-  {
-    provide: "CART_CONTROLLER",
-    useFactory: (controllers) => controllers.cart,
-    inject: ["CONTROLLERS"]
-  },
-  {
-    provide: "ORDER_CONTROLLER",
-    useFactory: (controllers) => controllers.orders,
-    inject: ["CONTROLLERS"]
-  },
-  {
-    provide: "AUTH_CONTROLLER",
-    useFactory: (controllers) => controllers.auth,
-    inject: ["CONTROLLERS"]
-  },
-  {
-    provide: "AUTH_GUARD",
-    useFactory: (controllers) => {
-      const { AuthGuard } = require("./pipeline");
-      return new AuthGuard(controllers.auth);
-    },
-    inject: ["CONTROLLERS"]
-  }
-];
-
 Module({
   controllers: [ProductController, CartController, OrderController, AuthController, HealthController],
-  providers: StoreApplicationModule.providers
+  providers: []
 })(StoreApplicationModule);
 
 module.exports = { StoreApplicationModule };
