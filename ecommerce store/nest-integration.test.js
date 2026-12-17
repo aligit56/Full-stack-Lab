@@ -5,10 +5,12 @@ const os = require("node:os");
 const path = require("node:path");
 const Store = require("./src/Store");
 const { createNestApp } = require("./src/nest/createNestApp");
+const { createFrontendApp } = require("./scripts/frontend-server");
 
 let temporaryDirectory;
 let app;
 let baseUrl;
+let frontendServer;
 
 async function request(endpoint, method = "GET", body, headers = {}) {
   const response = await fetch(`${baseUrl}${endpoint}`, {
@@ -30,6 +32,11 @@ test.before(async () => {
 });
 
 test.after(async () => {
+  if (frontendServer) {
+    await new Promise((resolve, reject) => {
+      frontendServer.close((error) => error ? reject(error) : resolve());
+    });
+  }
   if (app) await app.close();
   fs.rmSync(temporaryDirectory, { recursive: true, force: true });
 });
@@ -74,4 +81,34 @@ test("Nest serves the storefront and supports the browser shopping flow", async 
   const orderHistory = await request("/api/orders", "GET", undefined, { Cookie: cookie });
   assert.equal(orderHistory.status, 200);
   assert.equal(orderHistory.body.data[0].id, order.body.data.id);
+});
+
+test("separate frontend server serves the storefront and proxies API requests", async () => {
+  const apiPort = new URL(baseUrl).port;
+  const frontendApp = createFrontendApp({ apiHost: "127.0.0.1", apiPort });
+  frontendServer = await new Promise((resolve, reject) => {
+    const server = frontendApp.listen(0, "127.0.0.1", () => resolve(server));
+    server.once("error", reject);
+  });
+  const frontendUrl = `http://127.0.0.1:${frontendServer.address().port}`;
+
+  const home = await fetch(frontendUrl);
+  assert.equal(home.status, 200);
+  assert.match(await home.text(), /id="shop-app"/);
+
+  const productsResponse = await fetch(`${frontendUrl}/api/products`);
+  assert.equal(productsResponse.status, 200);
+  const products = await productsResponse.json();
+  assert.equal(products.data.length, 16);
+
+  const cartResponse = await fetch(`${frontendUrl}/api/cart`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-cart-id": "split-server-cart"
+    },
+    body: JSON.stringify({ productId: 1, quantity: 1 })
+  });
+  assert.equal(cartResponse.status, 200);
+  assert.equal((await cartResponse.json()).data.items.length, 1);
 });

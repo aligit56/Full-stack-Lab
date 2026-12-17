@@ -1,9 +1,9 @@
 # Morrow Supply
 
-Morrow Supply is a NestJS/Express e-commerce app served from one Node.js
-process. Products, carts, user accounts, and orders are stored in PostgreSQL.
-The storefront uses the same origin as the API; browser local storage is used
-only for the cart identifier and UI preferences.
+Morrow Supply is a NestJS/Express e-commerce app with a React storefront.
+Products, carts, user accounts, and orders are stored in PostgreSQL. The
+frontend development server proxies API requests to the backend, so the browser
+can use both servers without additional CORS configuration.
 
 ## Requirements
 
@@ -38,18 +38,35 @@ database in pgAdmin first.
 ## Add sample data and run
 
 Seed the sample products from `data/store.json` (existing product IDs are
-preserved), then check the connection and start the application. Starting the
-app builds the React storefront bundle before launching the server:
+preserved), then check the connection:
 
 ```powershell
 npm run db:seed
 npm run db:check
-npm start
 ```
 
-Open <http://localhost:3001>. Set `PORT` in `.env` to use another port. The
-server verifies PostgreSQL before it starts and closes the connection pool
-when it shuts down.
+Run the app in two terminals from this folder:
+
+**Terminal 1 — backend API**
+
+```powershell
+npm run start:backend
+```
+
+**Terminal 2 — frontend**
+
+```powershell
+npm run start:frontend
+```
+
+The frontend command builds the React bundle, serves the storefront at
+<http://localhost:5173>, and proxies `/api` requests to the backend at
+<http://localhost:3001>. The backend verifies PostgreSQL before it starts.
+Use `PORT` to change the backend port and set `API_PORT` in the frontend
+terminal to the same value. Use `FRONTEND_PORT` to change the frontend port.
+
+For the original single-terminal setup, `npm start` builds the storefront and
+serves both it and the API at <http://localhost:3001>.
 
 If you are moving data from the old JSON store, run `npm run db:migrate` once
 after `db:init`. This imports products, users, carts, and orders only where

@@ -7,6 +7,8 @@
   "scripts": {
     "build": "esbuild src/client.jsx --bundle --minify --outfile=store-app.js",
     "start": "npm run build && node server.js",
+    "start:backend": "node server.js",
+    "start:frontend": "npm run build && node scripts/frontend-server.js",
     "start:nest": "npm run start",
     "test": "node --test test.js postgres-store.test.js nest-integration.test.js",
     "db:init": "node scripts/db-init.js",
